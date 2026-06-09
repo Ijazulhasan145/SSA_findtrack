@@ -37,8 +37,8 @@ def test(args):
     if not os.path.exists(save_path_prefix):
         os.makedirs(save_path_prefix)
     root = args.data_root
-    img_folder = os.path.join(root, 'valid', 'JPEGImages')
-    meta_file = os.path.join(root, 'meta_expressions', 'valid', 'meta_expressions.json')
+    img_folder = os.path.join(root, args.img_folder_rel)
+    meta_file = os.path.join(root, args.meta_file_rel)
     with open(meta_file, 'r') as f:
         data = json.load(f)['videos']
     valid_test_videos = set(data.keys())
@@ -190,6 +190,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--data_root', type=str, default='../DB/RVOS/YTVOS')
     parser.add_argument('--alpha_clip_ckpt', type=str, default='weights/clip_l14_336_grit_20m_4xe.pth')
+    parser.add_argument('--img_folder_rel', type=str, default='valid/JPEGImages')
+    parser.add_argument('--meta_file_rel', type=str, default='meta_expressions/valid/meta_expressions.json')
     # Accept other arguments silently if passed, so the user's command doesn't crash
     parser.add_argument('--use_temporal_score', action='store_true')
     parser.add_argument('--tracker', type=str, default='cutie')
