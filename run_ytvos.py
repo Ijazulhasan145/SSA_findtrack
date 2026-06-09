@@ -3,6 +3,7 @@ from cutie.inference.inference_core import InferenceCore
 from cutie.utils.get_default_model import get_default_model
 from utils import *
 from ssa_module import compute_ssa_scores
+import argparse
 import os
 import cv2
 import json
@@ -17,13 +18,13 @@ import warnings
 warnings.filterwarnings('ignore')
 
 
-def test():
+def test(args):
 
     # initialize EVF-SAM
     tokenizer, evfsam = init_models()
 
     # initialize Alpha-CLIP
-    clip, clip_preprocess = alphaclip.load('ViT-L/14@336px', alpha_vision_ckpt_pth='weights/clip_l14_336_grit_20m_4xe.pth', device='cuda')
+    clip, clip_preprocess = alphaclip.load('ViT-L/14@336px', alpha_vision_ckpt_pth=args.alpha_clip_ckpt, device='cuda')
     clip_preprocess_mask = transforms.Compose([transforms.Resize((336, 336)), transforms.Normalize(0.5, 0.26)])
 
     # initialize Cutie
@@ -35,7 +36,7 @@ def test():
     save_path_prefix = os.path.join(output_dir, 'Ref_YTVOS_val')
     if not os.path.exists(save_path_prefix):
         os.makedirs(save_path_prefix)
-    root = '../DB/RVOS/YTVOS'
+    root = args.data_root
     img_folder = os.path.join(root, 'valid', 'JPEGImages')
     meta_file = os.path.join(root, 'meta_expressions', 'valid', 'meta_expressions.json')
     with open(meta_file, 'r') as f:
@@ -186,6 +187,18 @@ def test():
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--data_root', type=str, default='../DB/RVOS/YTVOS')
+    parser.add_argument('--alpha_clip_ckpt', type=str, default='weights/clip_l14_336_grit_20m_4xe.pth')
+    # Accept other arguments silently if passed, so the user's command doesn't crash
+    parser.add_argument('--use_temporal_score', action='store_true')
+    parser.add_argument('--tracker', type=str, default='cutie')
+    parser.add_argument('--num_references', type=int, default=3)
+    parser.add_argument('--min_frame_distance', type=int, default=15)
+    parser.add_argument('--multi_reference', action='store_true')
+    
+    args = parser.parse_args()
+
     torch.cuda.set_device(0)
     with torch.no_grad(), torch.cuda.amp.autocast(enabled=True, dtype=torch.float16):
-        test()
+        test(args)
