@@ -136,8 +136,8 @@ def test(args):
                 ref_scores_vl.append(vl_score)
 
             # SSA Score integration
-            ssa_scores = compute_ssa_scores(image_features_list)
-            
+            ssa_scores = compute_ssa_scores(image_features_list, top_k=args.ssa_top_k)
+
             # Combine scores (Segmentation Confidence, Vision-Language Alignment, SSA Consistency)
             w1, w2, w3 = 0.4, 0.4, 0.2
             ref_scores = []
@@ -198,6 +198,7 @@ if __name__ == '__main__':
     parser.add_argument('--num_references', type=int, default=3)
     parser.add_argument('--min_frame_distance', type=int, default=15)
     parser.add_argument('--multi_reference', action='store_true')
+    parser.add_argument('--ssa_top_k', type=int, default=None, help='Number of top similarities to consider for SSA score. If None, uses global mean.')
     
     args = parser.parse_args()
 

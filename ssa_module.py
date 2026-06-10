@@ -1,13 +1,15 @@
 import torch
 import torch.nn.functional as F
 
-def compute_ssa_scores(image_features_list):
+def compute_ssa_scores(image_features_list, top_k=None):
     """
     Computes the Soft Semantic Alignment (SSA) consistency score for each candidate frame.
     
     Args:
         image_features_list (list of torch.Tensor): List of Alpha-CLIP image embeddings.
             Each tensor is expected to be of shape [1, D].
+        top_k (int, optional): If provided, computes the mean of the top K similarities 
+            (excluding self-similarity). If None, computes global mean.
             
     Returns:
         ssa_scores (torch.Tensor): A 1D tensor of shape [N] containing the consistency score 
@@ -27,8 +29,23 @@ def compute_ssa_scores(image_features_list):
     # sim_matrix[i, j] = cos_sim(feats[i], feats[j])
     sim_matrix = torch.matmul(feats, feats.t())
     
-    # The SSA consistency score for frame i is the average similarity to all candidate frames
-    # A higher score indicates the frame's semantic appearance is well-aligned with the rest of the sequence
-    ssa_scores = torch.mean(sim_matrix, dim=1)
+    if top_k is not None:
+        N = sim_matrix.size(0)
+        # Exclude self-similarity by setting the diagonal to -1
+        mask = torch.eye(N, dtype=torch.bool, device=sim_matrix.device)
+        sim_matrix_no_self = sim_matrix.clone()
+        sim_matrix_no_self.masked_fill_(mask, -1.0)
+        
+        # Determine actual k (cannot exceed available other frames)
+        actual_k = min(top_k, N - 1)
+        if actual_k > 0:
+            topk_vals, _ = torch.topk(sim_matrix_no_self, k=actual_k, dim=1)
+            ssa_scores = torch.mean(topk_vals, dim=1)
+        else:
+            # Fallback if only 1 frame is available
+            ssa_scores = torch.mean(sim_matrix, dim=1)
+    else:
+        # Global mean (baseline SSA)
+        ssa_scores = torch.mean(sim_matrix, dim=1)
     
     return ssa_scores
